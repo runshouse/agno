@@ -5,11 +5,12 @@ image, video, and audio generation tools plus project-status helpers.
 
 Setup:
 1. Install dependencies: `uv pip install "agno[mcp,openai]"`
-2. Create a Magic Hour API key at https://magichour.ai/developer
+2. Create a Magic Hour API key at https://magichour.ai/developer?tab=api-keys
 3. Set `MAGIC_HOUR_API_KEY` and `OPENAI_API_KEY` in your environment
 
 Run: `python cookbook/91_tools/mcp/magic_hour.py`
 
+Magic Hour MCP overview: https://magichour.ai/mcp
 Magic Hour MCP docs: https://docs.magichour.ai/integration/model-context-protocol
 """
 
@@ -27,6 +28,7 @@ from agno.tools.mcp import MCPTools
 from agno.utils.log import log_error, log_info
 from pydantic import BaseModel
 
+# Append ?profile=core to expose a compact core toolset for smaller context windows.
 MAGIC_HOUR_MCP_URL = "https://mcp.magichour.ai/"
 
 
@@ -62,8 +64,11 @@ async def run_agent(task: str) -> None:
 
                 - Choose the creation tool that matches the requested media
                 - Call the creation tool once and only once; every call bills credits
-                - Request 640px resolution unless the user asks for something larger,
-                  since higher resolutions need a paid Magic Hour plan
+                - Omit `resolution` when the user does not specify one so each tool uses
+                  its default (`640px` is an image resolution and is rejected by video tools,
+                  which accept `360p`, `480p`, `720p`, `1080p`, or `4k` depending on model and plan)
+                - If the user requests a specific resolution, verify it against the selected
+                  tool schema, model, and plan limits before creating a project
                 - If a call is rejected, report why instead of retrying with different
                   settings; a retry that succeeds bills a second project
                 - Retain the returned project ID
